@@ -77,7 +77,7 @@ function drawPerson(p,t){
  ctx.save()
  ctx.translate(Math.round(p.x),Math.round(p.y))
  box(-10,-3,20,5,'#25305b45')
- if(p.out){let u=(3-p.out)*2.5;ctx.translate(0,-35*Math.sin(u*Math.PI));ctx.rotate(7*u)}
+ if(p.out){let u=(3-p.out)*2.5;ctx.translate(33*u*Math.cos(p.launch),24*u*Math.sin(p.launch)-32*Math.sin(u*Math.PI));ctx.rotate(7*u)}
  const player=p===g
  const skin=['#ffbc84','#b56b48','#ffdaaa'][p.id%3]
  const hair=['#773d30','#f4aa32','#493043','#dfdfdb'][p.id%4]
@@ -102,7 +102,7 @@ function drawPerson(p,t){
  if(player){
   box(-7,-34,15,8,red);box(-4,-37,13,5,red)
   box(-10,-29,20,4,white);box(7,-35,5,5,white)
-  if(g.swing>0)label('✋',g.side*15,-11,gold,20)
+
  }else if(p.id%2)box(-6,-34,12,7,hair)
  ctx.restore()
 }
@@ -144,8 +144,8 @@ let g,paused,fx,ctxAudio,muted=false,best=0
 try{best=Number(localStorage.merryBest)||0}catch{}
 const keys=new Set()
 function reset(){
- paused=false;fx=[];keys.clear()
- g={x:240,y:224,id:0,score:0,time:90,combo:0,chain:0,swing:0,side:1,
+ paused=false;fx=[];keys.clear();release()
+ g={x:240,y:224,id:0,score:0,time:90,combo:0,chain:0,swing:0,vx:0,vy:0,
  people:shoppers()}
  $('overlay').hidden=true
  $('hint').textContent='Move to start • Smack shoppers with speech bubbles • Quiet shoppers −200'
@@ -161,6 +161,63 @@ function tone(hz){
  amp.gain.value=.2;amp.gain.exponentialRampToValueAtTime(.001,ctxAudio.currentTime+.22)
  osc.connect(amp).connect(ctxAudio.destination);osc.start();osc.stop(ctxAudio.currentTime+.23)
 }
+function crack(){
+ if(muted||!ctxAudio)return
+ const rate=ctxAudio.sampleRate
+ const buffer=ctxAudio.createBuffer(1,Math.floor(rate*.12),rate)
+ const samples=buffer.getChannelData(0)
+ for(let i=0;i<samples.length;i++){
+  const t=i/rate
+  samples[i]=(Math.random()-.5)*Math.exp(-42*t)+.55*Math.sin(950*t-3000*t*t)*Math.exp(-27*t)
+ }
+ const source=ctxAudio.createBufferSource()
+ source.buffer=buffer
+ source.connect(ctxAudio.destination)
+ source.start()
+}
+function swing(){
+ if(g.swing<=0)return
+ const age=.32-g.swing
+ const reach=age<.06?age/.06:Math.max(0,1-(age-.06)/.22)
+ ctx.save()
+ ctx.translate(g.x,g.y-17)
+ ctx.rotate(g.angle)
+ ctx.lineCap='round'
+ for(const [c,width] of [[navy,8],[red,5]]){
+  ctx.strokeStyle=c;ctx.lineWidth=width
+  ctx.beginPath();ctx.moveTo(0,4);ctx.lineTo(7+19*reach,0);ctx.stroke()
+ }
+ ctx.translate(7+19*reach,0)
+ ctx.rotate((age-.06)*6)
+ box(-4,-6,10,13,navy)
+ box(-3,-5,8,11,gold)
+ for(let i=0;i<4;i++){
+  const w=[5,8,7,5][i]
+  box(3,i*3-6,w,4,navy)
+  box(3,i*3-5,w-1,2,white)
+ }
+ box(-3,-9,7,5,navy);box(-2,-8,5,5,white)
+ box(-6,-5,3,11,white)
+ ctx.restore()
+}
+function burst(f){
+ const age=1-f.t
+ if(age>.23)return
+ ctx.save()
+ ctx.translate(f.x,f.y-18)
+ ctx.scale(1+age,1+age)
+ ctx.beginPath()
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI/12,r=i%2?11:20
+  ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)
+ }
+ ctx.closePath()
+ ctx.fillStyle=gold;ctx.fill()
+ ctx.lineWidth=2;ctx.strokeStyle=red;ctx.stroke()
+ ctx.rotate(-.15)
+ label('SMACK!',0,4,navy,11)
+ ctx.restore()
+}
 function panel(){
  $('overlay').hidden=false
  document.querySelector('h2').textContent=paused?'PAUSED':'CLOSING TIME!'
@@ -169,37 +226,55 @@ function panel(){
 }
 function pause(){
  if(!g.started||!g.time)return
- paused=!paused;keys.clear()
+ paused=!paused;keys.clear();release()
  if(paused)panel()
  else $('overlay').hidden=true
 }
 function press(k){
  if(k==='p'||k==='escape')return pause()
  if(!g.time&&k==='enter')return reset()
- if(paused||!g.time||!['a','w','s','d','arrowleft','arrowright','arrowup','arrowdown',' '].includes(k))return
- keys.add(k)
+ if(paused||!g.time||!['touch','a','w','s','d','arrowleft','arrowright','arrowup','arrowdown',' '].includes(k))return
+ if(k!=='touch'&&k!==' ')keys.add(k)
  if(!g.started){
   g.started=true;tone(330)
   $('hint').textContent='100 → 200 → 400 → gone! • 4s per stage • Chain hits within 4s for up to ×5'
  }
  if(k!==' '||g.swing>0)return
- g.swing=.26
+ g.swing=.32
+ g.pending=true
+ const p=target(g)
+ g.angle=p?Math.atan2(p.y-g.y,p.x-g.x):g.facing||0
+}
+function impact(){
+ g.pending=false
  const result=hit(g)
  if(!result){tone(90);return}
  const {nearest:p,points}=result
- g.side=Math.sign(p.x-g.x)||1
+ g.angle=Math.atan2(p.y-g.y,p.x-g.x)
+ p.launch=g.angle
+ g.freeze=.045
+ crack()
  tone(points>0?450:65)
  fx.push({x:p.x,y:p.y,t:1,str:points>0?'+'+points:'−200'})
 }
 function step(dt){
  if(!g.started||paused||!g.time)return
  g.time=Math.max(0,g.time-dt)
+ if(g.freeze>0){
+  const held=Math.min(dt,g.freeze)
+  dt-=held;g.freeze-=held
+ }
  g.chain-=dt;g.swing-=dt
- const held=(a,b)=>Number(keys.has(a)||keys.has(b))
+ if(g.pending&&g.swing<=.26)impact()
+ const held=(a,b)=>Number(keys.has(a)||keys.has(b)||directions.has(b))
  const x=held('d','arrowright')-held('a','arrowleft'),y=held('s','arrowdown')-held('w','arrowup')
  g.walk=x||y
- const speed=dt*117/(Math.hypot(x,y)||1)
- move(g,x*speed,y*speed)
+ if(g.walk)g.facing=Math.atan2(y,x)
+ const speed=132/(Math.hypot(x,y)||1)
+ const blend=1-Math.exp(-dt*32)
+ g.vx=g.vx*(1-blend)+x*speed*blend
+ g.vy=g.vy*(1-blend)+y*speed*blend
+ move(g,g.vx*dt,g.vy*dt)
  updateShoppers(g.people,dt)
  fx=fx.filter(f=>(f.t-=dt)>0)
  if(!g.time){
@@ -208,14 +283,22 @@ function step(dt){
   panel()
  }
 }
+// Cache the static shop so tablets only redraw moving sprites.
+store()
+const background=document.createElement('canvas')
+background.width=480
+background.height=256
+background.getContext('2d').drawImage(ctx.canvas,0,0)
 function render(t){
- store()
+ ctx.drawImage(background,0,0)
  if(g.started){
   ctx.beginPath();ctx.ellipse(g.x,g.y,31,13,0,0,Math.PI*2)
   ctx.strokeStyle='#007e80';ctx.lineWidth=2;ctx.stroke()
  }
  for(const p of [...g.people,g].sort((a,b)=>a.y-b.y))drawPerson(p,t)
+ swing()
  drawComplaints()
+ for(const f of fx)burst(f)
  const focus=target(g)
  if(focus){
   ctx.strokeStyle=focus.angry?gold:navy
@@ -237,14 +320,48 @@ onblur=()=>{if(!paused)pause()}
 $('pause').onclick=pause
 $('restart').onclick=()=>paused?pause():reset()
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'×':'♫';tone(460)}
-for(const b of document.querySelectorAll('[data-key]')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(b.dataset.key)}
- b.onlostpointercapture=()=>keys.delete(b.dataset.key)
+const pad=$('pad'), directions=new Set()
+let thumb=null
+function steer(e){
+ if(e.pointerId!==thumb)return
+ const r=pad.getBoundingClientRect()
+ const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5
+ const mag=Math.hypot(x,y)
+ directions.clear()
+ if(mag>.09){
+  if(Math.abs(x)>mag*.38)directions.add(x<0?'arrowleft':'arrowright')
+  if(Math.abs(y)>mag*.38)directions.add(y<0?'arrowup':'arrowdown')
+ }
+ for(const b of pad.children)b.classList.toggle('active',directions.has(b.dataset.key))
+ if(directions.size&&!g.started)press('touch')
 }
+function release(){
+ thumb=null
+ directions.clear()
+ for(const b of pad.children)b.classList.remove('active')
+}
+pad.onpointerdown=e=>{
+ if(thumb!==null||paused||!g.time)return
+ thumb=e.pointerId
+ pad.setPointerCapture(thumb)
+ steer(e)
+}
+pad.onpointermove=steer
+pad.onpointercancel=pad.onpointerup=pad.onlostpointercapture=e=>{
+ if(e.pointerId===thumb)release()
+}
+$('smack').onpointerdown=()=>press(' ')
+$('touch').oncontextmenu=e=>e.preventDefault()
 reset()
 let last=performance.now()
 function frame(t){
- step(Math.min(.1,(t-last)/1000));last=t
+ let elapsed=Math.min(.1,(t-last)/1000)
+ last=t
+ while(elapsed>0){
+  const dt=Math.min(elapsed,1/120)
+  step(dt)
+  elapsed-=dt
+ }
  render(t);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

@@ -34,3 +34,12 @@ again and reload. Confirm the score resets and the best remains.
    to a full 3D store. Compare readability and frame rate against this version.
 
 For the automated browser check, run `python3 smoke.py` while serving on port 3000. It needs Python Playwright and Chromium at /usr/bin/chromium and advances animation frames manually.
+
+## Tablet play
+
+Hold the D-pad with your left thumb and slide to change direction. Corners
+move diagonally. Tap Smack with your right thumb while running. The glove
+connects after a short wind-up, targeting the closest shopper at contact.
+Run `python3 tablet.py` with the same server and dependencies as smoke.py
+to exercise simultaneous touches across six viewports. Run `python3 bundle.py`
+to generate the standalone Christmas-Rush-Arcade.html in the current directory.

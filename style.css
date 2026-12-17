@@ -18,10 +18,32 @@ footer,#touch{justify-content:center;margin-top:15px;gap:3vw;color:#cad6ef}
 h2{font-size:clamp(20px,4vw,48px);margin:0;color:#ffda55}
 #restart,[data-key=" "]{background:#ca2846;border-color:#ff6572}
 #touch{display:none}
-@media(pointer:coarse),(max-width:700px){footer{display:none}#touch{display:flex;font-size:20px}nav{gap:5px}strong{left:39%}}
-@media(max-height:510px) and (orientation:landscape){
- header,footer,#hint{display:none}
- main{width:min(94vw,145vh);padding:6px 0}
- nav{padding:4px 2%}
- #touch{gap:8px;margin:8px 0 0;font-size:16px}
+#touch{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;justify-content:space-between;padding:0 5%;margin:16px auto 0;max-width:1100px}
+#pad{width:var(--pad);height:var(--pad);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);border-radius:50%;background:#101831;box-shadow:0 0 0 4px #35456c,inset 0 0 20px #050a1f}
+#pad button{padding:0;border-radius:22%;font-size:calc(var(--pad)*.14);color:#cff6ff}
+[data-key=arrowleft]{grid-area:2/1}
+[data-key=arrowup]{grid-area:1/2}
+[data-key=arrowdown]{grid-area:3/2}
+[data-key=arrowright]{grid-area:2/3}
+#smack{border-radius:50%;width:calc(var(--pad)*.74);aspect-ratio:1;padding:0;color:#fff9df;font:bold italic calc(var(--pad)*.145) Arial;letter-spacing:-.05em;background:linear-gradient(#ff5864,#cf143c);border:4px solid #ff8f86;box-shadow:0 8px #8c1339,0 9px 0 6px #070f24;text-shadow:0 3px #941235}
+#pad .active,#smack:active{transform:translateY(4px);box-shadow:none;background:#0b937e;color:white}
+@media(any-pointer:coarse),(max-width:700px){
+ body{--pad:clamp(140px,min(40vw,23svh),216px);overscroll-behavior:none}
+ main{width:min(94vw,112svh);padding:10px 0}
+ footer{display:none}#touch{display:flex}
+ nav{gap:6px;padding:6px}nav button{min-width:42px;min-height:40px}
+ strong{left:39%}
+ #hint{margin:12px 0;font-size:clamp(11px,1.65vw,16px)}
+ @media(orientation:landscape),(max-height:940px){
+  header{display:none}
+  main{width:min(94vw,calc((100svh - var(--pad) - 142px)*1.87))}
+  #touch{position:fixed;bottom:18px;left:0;right:0}
+  body{align-items:start}
+ }
+ @media(orientation:landscape) and (max-height:560px){
+  main{width:min(calc(100vw - 310px),140svh)}
+  #hint{display:none}
+  #touch{padding:0 8px;pointer-events:none}
+  #pad,#smack{pointer-events:auto}
+ }
 }
