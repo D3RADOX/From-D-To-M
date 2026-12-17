@@ -2,7 +2,10 @@ import {clamp,project,move,hit,shoppers,updateShoppers,tier,reward,target} from 
 const $=id=>document.getElementById(id)
 const ctx=document.querySelector('canvas').getContext('2d')
 let g,paused,fx,ctxAudio,muted=false,best=0
-try{best=Number(localStorage.merryBest)||0}catch{}
+try{
+ const saved=Number(localStorage.merryBest)
+ if(Number.isSafeInteger(saved)&&saved>0)best=saved
+}catch{}
 const keys=new Set()
 function reset(){
  paused=false;fx=[];keys.clear();release()
@@ -46,7 +49,7 @@ function pause(){
  if(!g.started||!g.time)return
  paused=!paused;keys.clear();release()
  if(paused)panel()
- else $('overlay').hidden=true
+ else {last=Math.max(last,performance.now());$("overlay").hidden=true}
 }
 function press(k){
  if(k==='p'||k==='escape')return pause()
@@ -54,7 +57,7 @@ function press(k){
  if(paused||!g.time||!['touch','a','w','s','d','arrowleft','arrowright','arrowup','arrowdown',' '].includes(k))return
  if(k!=='touch'&&k!==' ')keys.add(k)
  if(!g.started){
-  g.started=true;tone(330)
+  last=Math.max(last,performance.now());g.started=true;tone(330)
   $('hint').textContent='100 → 200 → 400 → gone! • 4s per stage • Chain hits within 4s for up to ×5'
  }
  if(k!==' '||g.swing>0)return
@@ -77,7 +80,7 @@ function impact(){
 }
 function step(dt){
  if(!g.started||paused||!g.time)return
- g.time=Math.max(0,g.time-dt)
+ g.time=g.time-dt<1e-8?0:g.time-dt
  if(g.freeze>0){
   const held=Math.min(dt,g.freeze)
   dt-=held;g.freeze-=held
@@ -337,6 +340,7 @@ onkeydown=e=>{
  if(!e.repeat)press(e.key.toLowerCase())
 }
 onkeyup=e=>keys.delete(e.key.toLowerCase())
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!paused)pause()})
 onblur=()=>{if(!paused)pause()}
 $('pause').onclick=pause
 $('restart').onclick=()=>paused?pause():reset()
@@ -376,7 +380,7 @@ $('touch').oncontextmenu=e=>e.preventDefault()
 reset()
 let last=performance.now()
 function frame(t){
- let elapsed=Math.min(.1,(t-last)/1000)
+ let elapsed=paused||!g.started?0:clamp((t-last)/1000,0,g.time)
  last=t
  while(elapsed>0){
   const dt=Math.min(elapsed,1/120)
