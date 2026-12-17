@@ -9,7 +9,7 @@ try{
 const keys=new Set()
 function reset(){
  paused=false;fx=[];keys.clear();release()
- g={camera:240,x:240,y:190,id:0,score:0,time:90,combo:0,chain:0,swing:0,vx:0,vy:0,
+ g={dash:0,recharge:0,camera:240,x:240,y:190,id:0,score:0,time:90,combo:0,chain:0,swing:0,vx:0,vy:0,
  stacks:displays(),people:shoppers()}
  $('overlay').hidden=true
  $('hint').textContent='Move to start • Smack shoppers with speech bubbles • Quiet shoppers −200'
@@ -54,11 +54,18 @@ function pause(){
 function press(k){
  if(k==='p'||k==='escape')return pause()
  if(!g.time&&k==='enter')return reset()
- if(paused||!g.time||!['touch','a','w','s','d','arrowleft','arrowright','arrowup','arrowdown',' '].includes(k))return
- if(k!=='touch'&&k!==' ')keys.add(k)
+ if(paused||!g.time||!['shift','touch','a','w','s','d','arrowleft','arrowright','arrowup','arrowdown',' '].includes(k))return
+ if(k!=='shift'&&k!=='touch'&&k!==' ')keys.add(k)
  if(!g.started){
   last=Math.max(last,performance.now());g.started=true;tone(330)
   $('hint').textContent='Chain within 4s • Finishers ×3 & ×5 • Knock into gifts +150'
+ }
+ if(k==='shift'&&g.recharge<=0){
+  const {x,y}=direction()
+  g.heading=x||y?Math.atan2(y,x):g.facing||0
+  g.dash=.16
+  g.recharge=1.2
+  tone(240)
  }
  if(k!==' '||g.swing>0)return
  g.swing=.32
@@ -77,6 +84,11 @@ function impact(){
  tone(points>0?450:65)
  fx.push({stack,finisher,x:p.x,y:p.y,t:1,str:points>0?'+'+points:'−200'})
 }
+function direction(){
+ const held=(a,b)=>Number(keys.has(a)||keys.has(b)||directions.has(b))
+ const x=held('d','arrowright')-held('a','arrowleft'),y=held('s','arrowdown')-held('w','arrowup')
+ return {x,y}
+}
 function step(dt){
  if(!g.started||paused||!g.time)return
  g.time=g.time-dt<1e-8?0:g.time-dt
@@ -86,15 +98,18 @@ function step(dt){
  }
  g.chain-=dt;g.swing-=dt
  if(g.pending&&g.swing<=.26)impact()
- const held=(a,b)=>Number(keys.has(a)||keys.has(b)||directions.has(b))
- const x=held('d','arrowright')-held('a','arrowleft'),y=held('s','arrowdown')-held('w','arrowup')
- g.walk=x||y
- if(g.walk)g.facing=Math.atan2(y,x)
+ const {x,y}=direction()
+ g.walk=x||y||g.dash>0
+ if(x||y)g.facing=Math.atan2(y,x)
  const speed=132/(Math.hypot(x,y)||1)
  const blend=1-Math.exp(-dt*32)
  g.vx=g.vx*(1-blend)+x*speed*blend
  g.vy=g.vy*(1-blend)+y*speed*blend
- move(g,g.vx*dt,g.vy*dt)
+ if(g.dash>0){
+  move(g,dt*355*Math.cos(g.heading),dt*355*Math.sin(g.heading))
+ }else move(g,g.vx*dt,g.vy*dt)
+ g.dash=Math.max(0,g.dash-dt)
+ g.recharge=Math.max(0,g.recharge-dt)
  if(x)g.left=x<0
  g.camera+=(clamp(g.x,120,840)-g.camera)*(1-Math.exp(-dt*9))
  updateShoppers(g.people,dt)
@@ -197,6 +212,12 @@ function person(p,t,focus){
  const flip=hero?(attacking?Math.cos(g.angle)<0:g.left):p.angry?p.x>g.x:p.left
  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale)
  oval(0,0,46,11,'#17173755',0)
+ if(hero&&g.dash>0){
+  for(let i=0;i<4;i++){
+   const dx=Math.cos(g.heading),dy=Math.sin(g.heading)
+   line(-22*dx,-30-i*20,-100*dx,-30-i*20-55*dy,mint,5)
+  }
+ }
  if(hero||focus===p){
   oval(0,0,49,13,'transparent',7)
   ctx.strokeStyle=hero?mint:p.angry?yellow:red;ctx.lineWidth=4;ctx.stroke()
@@ -383,6 +404,8 @@ function render(t){
  effects()
  ctx.restore()
  if(g.chain>0&&g.combo>1)word('COMBO ×'+g.combo,480,33,32,yellow,7)
+ $('dash').classList.toggle('cooling',g.recharge>0)
+ $('dash').textContent=g.recharge>0?g.recharge.toFixed(1)+'s':'DASH'
  $('score').value=String(g.score).padStart(g.score<0?0:5,'0')
  const s=Math.ceil(g.time)
  $('clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
@@ -427,6 +450,7 @@ pad.onpointermove=steer
 pad.onpointercancel=pad.onpointerup=pad.onlostpointercapture=e=>{
  if(e.pointerId===thumb)release()
 }
+$('dash').onpointerdown=()=>press('shift')
 $('smack').onpointerdown=()=>press(' ')
 $('touch').oncontextmenu=e=>e.preventDefault()
 reset()

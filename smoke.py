@@ -14,6 +14,9 @@ with sync_playwright() as p:
  page.wait_for_timeout(100)
  print(page.locator('#score').inner_text())
  assert page.locator('#score').inner_text()=='00100'
+ page.keyboard.press("Shift")
+ page.evaluate("advance(1)")
+ assert page.locator("#dash.cooling").count()==1
  page.keyboard.press('p')
  assert page.locator('#overlay').is_visible()
  page.locator('#restart').dispatch_event('click')

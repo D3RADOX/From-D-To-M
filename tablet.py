@@ -39,5 +39,13 @@ with sync_playwright() as playwright:
         assert page.locator('#pad .active').count()==2
         touch('End')
         assert page.locator('#pad .active').count()==0
+        dash = point("#dash",3)
+        touch("Start",right)
+        touch("Start",right,dash)
+        page.evaluate("tick(4)")
+        assert page.locator("#dash.cooling").count()==1
+        touch("End")
+        page.evaluate("tick(65)")
+        assert page.inner_text("#dash")=="DASH"
         assert not errors, errors
         print(w,h,'passed')
