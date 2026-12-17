@@ -42,7 +42,7 @@ move diagonally. Tap Smack with your right thumb while running. The glove
 connects after a short wind-up, targeting the closest shopper at contact.
 Run `python3 tablet.py` with the same server and dependencies as smoke.py
 to exercise simultaneous touches across six viewports. Run `python3 bundle.py`
-to generate the standalone Christmas-Rush-Comic.html in the current directory.
+to generate the standalone Christmas-Rush-Chaos.html in the current directory.
 
 ## Comic edition
 
@@ -52,3 +52,17 @@ outside the camera view. A gold ring marks the shopper in reach and a red
 ring warns of a penalty. The player wears a Santa hat and has a mint ring.
 The renderer projects 2D world coordinates onto a perspective floor with
 depth sorting and a separate scrolling background. No WebGL is required.
+
+## Christmas Chaos
+
+Four shopper types escalate through different complaints. Knock a complaining
+shopper into a gift stack to earn a flat 150 bonus. Six stacks reset each
+round. At ×3 and ×5, a successful hit travels farther and triggers a brief
+camera zoom. The results panel counts broken stacks.
+
+Before an upgrade, run `node --check game.js`, `node --test`, then
+`python3 smoke.py`, `python3 tablet.py` and `python3 stress.py` against
+the local server. Repeat after changes. The stress suite checks malformed
+storage, rapid input, low frame rates, blur, round expiry, reset and a staged
+combo collision. Pass the bundled HTML path to stress.py to run the timing
+and input checks on the single-file edition.

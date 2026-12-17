@@ -1,4 +1,4 @@
-import {clamp,project,move,hit,shoppers,updateShoppers,tier,reward,target} from './rules.mjs'
+import {displays,clamp,project,move,hit,shoppers,updateShoppers,tier,reward,target} from './rules.mjs'
 const $=id=>document.getElementById(id)
 const ctx=document.querySelector('canvas').getContext('2d')
 let g,paused,fx,ctxAudio,muted=false,best=0
@@ -10,7 +10,7 @@ const keys=new Set()
 function reset(){
  paused=false;fx=[];keys.clear();release()
  g={camera:240,x:240,y:190,id:0,score:0,time:90,combo:0,chain:0,swing:0,vx:0,vy:0,
- people:shoppers()}
+ stacks:displays(),people:shoppers()}
  $('overlay').hidden=true
  $('hint').textContent='Move to start • Smack shoppers with speech bubbles • Quiet shoppers −200'
  $('best').value=best
@@ -42,7 +42,7 @@ function crack(){
 function panel(){
  $('overlay').hidden=false
  document.querySelector('h2').textContent=paused?'PAUSED':'CLOSING TIME!'
- document.querySelector('#overlay p').textContent='Score '+g.score+' • Best '+best
+ document.querySelector('#overlay p').textContent='Score '+g.score+' • Best '+best+' • Gifts '+g.stacks.filter(s=>s.broken).length+'/6'
  $('restart').textContent=paused?'RESUME':'PLAY AGAIN'
 }
 function pause(){
@@ -58,7 +58,7 @@ function press(k){
  if(k!=='touch'&&k!==' ')keys.add(k)
  if(!g.started){
   last=Math.max(last,performance.now());g.started=true;tone(330)
-  $('hint').textContent='100 → 200 → 400 → gone! • 4s per stage • Chain hits within 4s for up to ×5'
+  $('hint').textContent='Chain within 4s • Finishers ×3 & ×5 • Knock into gifts +150'
  }
  if(k!==' '||g.swing>0)return
  g.swing=.32
@@ -70,13 +70,12 @@ function impact(){
  g.pending=false
  const result=hit(g)
  if(!result){tone(90);return}
- const {nearest:p,points}=result
+ const {nearest:p,points,stack,finisher}=result
  g.angle=Math.atan2(p.y-g.y,p.x-g.x)
- p.launch=g.angle
- g.freeze=.045
+ g.freeze=finisher?.095:.045
  crack()
  tone(points>0?450:65)
- fx.push({x:p.x,y:p.y,t:1,str:points>0?'+'+points:'−200'})
+ fx.push({stack,finisher,x:p.x,y:p.y,t:1,str:points>0?'+'+points:'−200'})
 }
 function step(dt){
  if(!g.started||paused||!g.time)return
@@ -204,7 +203,9 @@ function person(p,t,focus){
  }
  if(p.out){
   const u=(3-p.out)/.4
-  ctx.translate(98*u*Math.cos(p.launch),-108*Math.sin(u*Math.PI));ctx.rotate(u*6.28)
+  const landing=project({x:p.x+p.flight*Math.cos(p.launch),y:p.y+p.flight*Math.sin(p.launch)},g.camera)
+  ctx.translate(u*(landing.x-x)/scale,u*(landing.y-y)/scale-108*Math.sin(u*Math.PI))
+  ctx.rotate(u*Math.PI*2)
  }
  if(flip)ctx.scale(-1,1)
  for(const s of [-1,1]){
@@ -238,6 +239,12 @@ function person(p,t,focus){
  oval(-32,-102,9,10,skin,3)
  shape([-39,-111,-43,-136,-20,-156,12,-154,41,-137,32,-126,22,-131,-11,-119,-6,-130,-26,-111],hair,4)
  for(const a of [-6,22]){
+  if(p.out){
+   line(a-7,-116,a+7,-102,ink,4)
+   line(a+7,-116,a-7,-102,ink,4)
+   continue
+  }
+  if(p.angry&&tier(p)===2)oval(a,-105,17,16,'#ff334488',0)
   oval(a,-109,10,12,'white',2.5)
   oval(a+3,-108,4,7,ink,0)
   const f=p.angry||hero?(a<0?4:-4):0
@@ -259,12 +266,18 @@ function person(p,t,focus){
  }
  ctx.restore()
 }
+const shoppersLines=[
+ ['QUEUE?!','MOVE IT!','FIRST!!'],
+ ['NO TAX!','50% OFF!','FREE!!'],
+ ['LIVE NOW','GO VIRAL','VIEWS!!'],
+ ['LATE!','REFUND!','BOSS!!']
+]
 function banner(p,used){
  const {x,y,scale}=project(p,g.camera)
  const hero=p===g
  const level=tier(p)
  const color=hero?mint:[yellow,'#ff754d','#f593ff'][level]
- const text=hero?"YOU":[["ME FIRST!","HALF OFF!","NOW!"],["QUEUE?!","REFUND!","BOSS!"]][Math.floor(p.id/3)%2][level]+'  '+reward(p)
+ const text=hero?'YOU':shoppersLines[p.id%4][level]+'  '+reward(p)
  const w=hero?79:185
  const cx=clamp(x,w/2+5,955-w/2)
  let cy=y-181*scale-18
@@ -275,6 +288,35 @@ function banner(p,used){
  rect(cx-w/2,cy-22,w,43,color,12,5)
  word(text,cx,cy-1,hero?23:20,ink)
  if(!hero)rect(cx-w/2+10,cy+12,(w-20)*(1-p.age%4/4),4,ink,2)
+}
+function gift(s){
+ if(s.broken)return
+ const {x,y,scale}=project(s,g.camera)
+ if(x<-55||x>1015)return
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale)
+ oval(0,0,44,9,'#16103055',0)
+ for(const [a,b,c] of [[-36,-35,red],[1,-35,'#008b72'],[-17,-70,'#9146ef']]){
+  rect(a,b,35,35,c,4,3)
+  rect(a+14,b,7,35,yellow)
+  rect(a-2,b,39,10,c,2,3)
+  oval(a+11,b-4,7,5,yellow,2)
+  oval(a+23,b-4,7,5,yellow,2)
+ }
+ word('+150',0,-16,18,cream,4)
+ ctx.restore()
+}
+function debris(f){
+ const {x,y}=project(f.stack,g.camera)
+ const u=1-f.t
+ ctx.save()
+ ctx.globalAlpha=Math.min(1,3*f.t)
+ for(let i=0;i<16;i++){
+  const a=i*2.4
+  const dx=Math.cos(a)*135*u,dy=240*u*u-(145+90*Math.sin(a))*u
+  rect(x+dx,y-30+dy,12,9,palette[i%6],2,2)
+ }
+ word('CRASH!',x,y-75-u*80,24,yellow,5)
+ ctx.restore()
 }
 function effects(){
  if(g.swing>0){
@@ -291,6 +333,7 @@ function effects(){
   ctx.restore()
  }
  for(const f of fx){
+  if(f.stack)debris(f)
   const {x,y,scale}=project(f,g.camera)
   ctx.save();ctx.translate(clamp(x,93,867),y-105*scale)
   ctx.rotate(-.13)
@@ -300,8 +343,8 @@ function effects(){
     const a=i*Math.PI/15,r=i%2?45:86
     pts.push(Math.cos(a)*r,Math.sin(a)*r*.76)
    }
-   shape(pts,yellow,6)
-   word('SMACK!',0,0,38,red,7)
+   shape(pts,f.finisher?mint:yellow,6)
+   word(f.finisher?'KAPOW!':'SMACK!',0,0,38,red,7)
   }
   word(f.str,0,-70-(1-f.t)*40,34,cream,7)
   ctx.restore()
@@ -309,7 +352,15 @@ function effects(){
 }
 function render(t){
  ctx.lineJoin='round';ctx.lineCap='round'
+ ctx.save()
+ const special=fx.find(f=>f.finisher&&f.t>.56)
+ if(special){
+  const {x,y}=project(special,g.camera)
+  const zoom=1+.11*Math.sin((1-special.t)*Math.PI/.44)
+  ctx.translate(x,y);ctx.scale(zoom,zoom);ctx.translate(-x,-y)
+ }
  aisle()
+ for(const s of g.stacks)gift(s)
  const focus=target(g)
  const visible=[...g.people,g].filter(p=>Math.abs(project(p,g.camera).x-480)<570)
  for(const p of visible.sort((a,b)=>a.y-b.y)){
@@ -330,6 +381,7 @@ function render(t){
   }else banner(p,used)
  }
  effects()
+ ctx.restore()
  if(g.chain>0&&g.combo>1)word('COMBO ×'+g.combo,480,33,32,yellow,7)
  $('score').value=String(g.score).padStart(g.score<0?0:5,'0')
  const s=Math.ceil(g.time)

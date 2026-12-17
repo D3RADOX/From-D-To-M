@@ -42,3 +42,30 @@ with sync_playwright() as api:
     results['restart clears round'] = page.inner_text('#score')=='00000' and page.inner_text('#clock')=='1:30'
     print(results)
     assert all(results.values()) and not errors, errors
+
+    # Install a deterministic encounter in the test page only.
+    if len(sys.argv)==1:
+        from pathlib import Path
+        script = Path('game.js').read_text() + """
+        window.encounter=()=>{
+            Object.assign(g,{x:220,y:126,chain:3,combo:2})
+            Object.assign(g.people[3],{x:240,y:126})
+        }
+        """
+        page.route('**/game.js',lambda r:r.fulfill(body=script,content_type='text/javascript'))
+        page.reload()
+        page.evaluate("""()=>{
+            const draw=CanvasRenderingContext2D.prototype.fillText
+            window.words=new Set()
+            CanvasRenderingContext2D.prototype.fillText=function(...args){
+                words.add(args[0])
+                return draw.apply(this,args)
+            }
+            encounter()
+        }""")
+        page.keyboard.press('Space')
+        page.evaluate('run(10,20)')
+        assert page.inner_text('#score')=='00450'
+        assert page.evaluate("words.has('KAPOW!') && words.has('CRASH!')")
+        assert not errors, errors
+        print('Third strike and display collision passed')

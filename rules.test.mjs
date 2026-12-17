@@ -97,3 +97,30 @@ test('perspective grows toward the camera and the player fits at both ends',()=>
   assert.ok(near.x>=60&&near.x<=900)
  }
 })
+
+import {displays} from './rules.mjs'
+test('gift bonus only once per stack and never on a quiet shopper',()=>{
+ const g=round()
+ g.stacks=displays()
+ const p=g.people[0]
+ Object.assign(g,{x:24,y:202})
+ Object.assign(p,{x:52,y:202,angry:false})
+ assert.equal(hit(g).points,-200)
+ assert.equal(g.stacks[0].broken,false)
+ Object.assign(p,{out:0,angry:true})
+ assert.equal(hit(g).points,250)
+ assert.equal(g.stacks[0].broken,true)
+ p.out=0
+ assert.equal(hit(g).points,200)
+ assert.equal(displays()[0].broken,false)
+})
+test('third hit reaches a distant stack, expired chain cannot',()=>{
+ for(const chain of [0,2]){
+  const g=round()
+  Object.assign(g,{combo:2,chain,stacks:displays(),y:202})
+  Object.assign(g.people[0],{x:20,y:202})
+  const result=hit(g)
+  assert.equal(result.finisher,chain>0)
+  assert.equal(result.points,chain?450:100)
+ }
+})
