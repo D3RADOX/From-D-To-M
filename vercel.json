@@ -1,0 +1,5 @@
+{
+  "framework": null,
+  "buildCommand": "mkdir -p dist && cp index.html style.css game.js rules.mjs dist/",
+  "outputDirectory": "dist"
+}

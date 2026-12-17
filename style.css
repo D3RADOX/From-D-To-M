@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at center,#263865,transparent 75%),#0c122b;color:white;font:bold 16px monospace;display:grid;place-items:center;min-height:100svh;text-align:center}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle,#cff6ff88 1px,transparent 2px) 0 0/91px 107px,radial-gradient(circle,#b5dfff45 1px,transparent 2px) 20px 12px/57px 71px}
+main{width:min(96vw,1040px,125vh);padding:18px 0}
+h1{font:1000 clamp(27px,6vw,76px)/1 Arial,sans-serif;letter-spacing:-.055em;transform:skew(-8deg);margin:0;text-shadow:0 4px #df3349,0 8px #821e48,0 11px #090f24}
+small{font-size:.6em}span,b,#hint{color:#ffdb59}
+.sub{letter-spacing:4px;color:#7af3d1;margin:21px 0;font-size:clamp(10px,1.4vw,16px)}
+section{border:4px solid #667aa9;border-radius:14px;overflow:hidden;background:#151c39;box-shadow:0 0 0 5px #070f24,0 10px #060b20}
+nav,footer,#touch{display:flex;align-items:center;gap:1em;padding:10px 2%;font-size:clamp(11px,1.6vw,18px)}
+nav b:first-child{flex:1;text-align:left}output{color:white;letter-spacing:1px}
+strong{position:absolute;left:50%;transform:translateX(-50%);font-size:1.5em;color:#80f6d2}
+button,kbd{background:#303e65;color:white;border:2px solid #576891;border-radius:6px;padding:.3em .55em;font:inherit;cursor:pointer;box-shadow:0 3px #080e24;touch-action:none}
+button:hover{background:#475780}
+.scene{position:relative}canvas{width:100%;display:block;image-rendering:pixelated}
+footer,#touch{justify-content:center;margin-top:15px;gap:3vw;color:#cad6ef}
+#hint{font-size:clamp(12px,1.5vw,16px)}
+#overlay{position:absolute;inset:0;background:#0c122bdc;align-content:center}
+h2{font-size:clamp(20px,4vw,48px);margin:0;color:#ffda55}
+#restart,[data-key=" "]{background:#ca2846;border-color:#ff6572}
+#touch{display:none}
+@media(pointer:coarse),(max-width:700px){footer{display:none}#touch{display:flex;font-size:20px}nav{gap:5px}strong{left:39%}}
+@media(max-height:510px) and (orientation:landscape){
+ header,footer,#hint{display:none}
+ main{width:min(94vw,145vh);padding:6px 0}
+ nav{padding:4px 2%}
+ #touch{gap:8px;margin:8px 0 0;font-size:16px}
+}

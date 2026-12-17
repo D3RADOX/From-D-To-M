@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smack a Karen! • Christmas Rush</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header><h1>SMACK <small>A</small> <span>KAREN!</span></h1>
+<div class="sub">✦ &nbsp; CHRISTMAS RUSH &nbsp; ✦</div></header>
+<section>
+<nav><b>★ <output id="score">00000</output></b><strong id="clock">1:30</strong><b>BEST <output id="best"></output></b>
+<button id="sound" aria-label="Toggle sound">♫</button><button id="pause" aria-label="Pause">II</button></nav>
+<div class="scene"><canvas width="480" height="256"></canvas>
+<div id="overlay" hidden><h2></h2><p></p><button id="restart">PLAY AGAIN</button></div></div>
+</section>
+<footer><div><kbd>WASD</kbd> / <kbd>↑←↓→</kbd> Move</div><div><kbd>SPACE</kbd> Smack</div><div><kbd>P</kbd> Pause</div></footer>
+<p id="hint">Move to start • Smack shoppers with speech bubbles • Quiet shoppers −200</p>
+<div id="touch"><button data-key="arrowleft">←</button><button data-key="arrowup">↑</button><button data-key="arrowdown">↓</button><button data-key="arrowright">→</button><button data-key=" ">Smack</button></div>
+</main>
+<script type="module" src="game.js"></script>

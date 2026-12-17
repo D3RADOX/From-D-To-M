@@ -1,0 +1,36 @@
+# Smack a Karen! — Christmas Rush
+
+A single-player, pass-the-device arcade game. From this directory run
+`python3 -m http.server 3000` and visit port 3000 in a modern browser.
+The game uses Canvas and Web Audio with no build or external assets.
+
+Move with WASD, arrows or the on-screen buttons. Movement or a swing starts
+the 90-second round. Walk around the shelves and press Space or Smack
+to hit the nearest shopper within 32 game pixels. Speech bubbles mark targets. The outline shows who will take the hit.
+Shoppers choose less crowded aisles and move faster as they get angrier.
+Orange, red and purple complaints pay 100, 200 and 400 points respectively.
+The gold strip counts down each four-second stage. After purple expires
+the shopper calms down and another starts complaining. Chain hits within four seconds
+to build a multiplier up to ×5. Quiet shoppers cost 200 and reset the chain.
+P or Escape pauses. Play Again starts a fresh turn. Best score is local
+to this browser and origin if storage is available.
+
+## Test
+
+Run `node --test` with Node 20+ for collision and scoring checks.
+For a browser smoke test, start moving right for about 0.2 seconds,
+then press Space for 100. Pause and resume, wait for closing time, play
+again and reload. Confirm the score resets and the best remains.
+
+## Development plan
+
+1. Baseline — validate a timed round, target recognition, shelf navigation,
+   sound, combos, restart and local best in the overhead 2D shop.
+2. Phase 2 adds roaming, escalating complaints and target outlines. Playtest with several people taking turns. Record accidental hits and
+   whether first-time players can identify the nearest target. Tune reach if mistakes cluster around close shoppers.
+3. Try power-ups, security patrols and breakable displays.
+4. Add named party turns and a shared results board. Test ties and rematches.
+5. Try a small 3D aisle with knockback and gamepad controls before committing
+   to a full 3D store. Compare readability and frame rate against this version.
+
+For the automated browser check, run `python3 smoke.py` while serving on port 3000. It needs Python Playwright and Chromium at /usr/bin/chromium and advances animation frames manually.

@@ -1,0 +1,81 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {move,hit} from './rules.mjs'
+const round=()=>({x:10,y:100,score:0,time:90,people:[{x:42,y:100,angry:true}]})
+test('wall and shelf collision allow sliding',()=>{
+ const g=round()
+ move(g,-1,0);assert.equal(g.x,10)
+ move(g,6,6);assert.deepEqual([g.x,g.y],[16,100])
+})
+test('reach, single hit and closing time',()=>{
+ const g=round()
+ g.people[0].x++
+ assert.equal(hit(g),undefined)
+ g.x++
+ assert.equal(hit(g).points,100)
+ assert.equal(hit(g),undefined)
+ g.people[0].out=0;g.time=0
+ assert.equal(hit(g),undefined)
+})
+test('combo caps and expires',()=>{
+ const g=round()
+ for(const n of [1,2,3,4,5,5]){
+  g.people[0].out=0
+  assert.equal(hit(g).points,n*100)
+ }
+ g.people[0].out=0;g.chain=0
+ assert.equal(hit(g).points,100)
+})
+test('closest shopper takes the hit and a mistake resets combo',()=>{
+ const g=round()
+ g.people.push({x:12,y:100})
+ assert.equal(hit(g).points,-200)
+ assert.equal(hit(g).points,100)
+ assert.equal(g.score,-100)
+})
+
+import {shoppers,updateShoppers,reward,target} from './rules.mjs'
+
+test('four seconds per tier, then the complaint passes to a different shopper',()=>{
+ const people=shoppers(), p=people[9]
+ const advance=n=>{for(let i=0;i<n;i++)updateShoppers(people,0.1,()=>0.5)}
+ advance(39)
+ assert.equal(reward(p),100)
+ advance(1)
+ assert.equal(reward(p),200)
+ advance(40)
+ assert.equal(reward(p),400)
+ advance(40)
+ assert.equal(p.angry,false)
+ assert.equal(people.filter(q=>q.angry).length,4)
+})
+test('late complaint multiplies, then the shopper returns calm',()=>{
+ const g=round()
+ g.people=shoppers()
+ const p=g.people[9]
+ Object.assign(g,{x:p.x,y:p.y,combo:2,chain:2})
+ p.age=9
+ assert.equal(target(g),p)
+ assert.equal(hit(g).points,1200)
+ for(let i=0;i<31;i++)updateShoppers(g.people,.1,()=>.5)
+ assert.equal(p.out,0)
+ assert.equal(p.angry,false)
+})
+test('each shopper crosses the shop on player-accessible tiles',()=>{
+ const people=shoppers()
+ const shadows=people.map(({x,y})=>({x,y}))
+ const crossed=new Set()
+ for(let i=0;i<900;i++){
+  updateShoppers(people,.1,()=>.4)
+  people.forEach((p,j)=>{
+   const s=shadows[j]
+   const dx=p.x-s.x,dy=p.y-s.y
+   assert.ok(Math.hypot(dx,dy)<=3.81)
+   move(s,dx,dy)
+   assert.equal(s.x,p.x)
+   assert.equal(s.y,p.y)
+   if(p.y===(j<6?220:76))crossed.add(j)
+  })
+ }
+ assert.equal(crossed.size,12)
+})
