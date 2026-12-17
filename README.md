@@ -42,7 +42,7 @@ move diagonally. Tap Smack with your right thumb while running. The glove
 connects after a short wind-up, targeting the closest shopper at contact.
 Run `python3 tablet.py` with the same server and dependencies as smoke.py
 to exercise simultaneous touches across six viewports. Run `python3 bundle.py`
-to generate the standalone Christmas-Rush-Chaos.html in the current directory.
+to generate the standalone Christmas-Rush-3B.html in the current directory.
 
 ## Comic edition
 
@@ -66,3 +66,15 @@ the local server. Repeat after changes. The stress suite checks malformed
 storage, rapid input, low frame rates, blur, round expiry, reset and a staged
 combo collision. Pass the bundled HTML path to stress.py to run the timing
 and input checks on the single-file edition.
+
+## Phase 3B — Security patrol
+
+Touch players use a D-pad and two buttons. On desktop, use WASD or arrows,
+Space for Smack and Shift for Dash. Dash follows movement or your last
+direction for 0.16 seconds and recharges in 1.2 seconds.
+
+Landing a smack alerts nearby guards for three seconds. Dash through a
+guard to avoid a catch. Getting caught costs 100 points and drops your
+combo. Walk over ICE to freeze guards or 2× to double successful hit
+points. Each lasts six seconds and reappears after 18 seconds.
+Gift bonuses and penalties stay fixed.

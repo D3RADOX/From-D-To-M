@@ -14,4 +14,4 @@ html = read("index.html").replace(
     '<script type="module" src="game.js"></script>',
     f'<script type="module">\n{rules}\n{game}</script>'
 )
-Path("Christmas-Rush-Chaos.html").write_text(html, encoding="utf-8")
+Path("Christmas-Rush-3B.html").write_text(html, encoding="utf-8")

@@ -124,3 +124,47 @@ test('third hit reaches a distant stack, expired chain cannot',()=>{
   assert.equal(result.points,chain?450:100)
  }
 })
+
+import {security,patrol} from './rules.mjs'
+test('only alert guards catch, dash protects and a catch resets the combo once',()=>{
+ const g={...round(),...security(),combo:3,chain:2}
+ Object.assign(g.guards[0],{x:g.x,y:g.y})
+ patrol(g,.01)
+ assert.equal(g.score,0)
+ g.alarm=3;g.dash=.1
+ patrol(g,.01)
+ assert.equal(g.score,0)
+ g.dash=0
+ patrol(g,.01)
+ assert.equal(g.combo,0)
+ assert.equal(g.score,-100)
+ g.alarm=3
+ patrol(g,.01)
+ assert.equal(g.score,-100)
+})
+test('ice stops pursuit and cannot be collected again until respawn',()=>{
+ const g={...round(),...security(),alarm:3}
+ g.x=g.pickups[0].x;g.y=g.pickups[0].y
+ const x=g.guards[0].x
+ patrol(g,.01)
+ patrol(g,1)
+ assert.equal(g.guards[0].x,x)
+ assert.equal(g.ice,5)
+ patrol(g,6)
+ assert.equal(g.ice,0)
+ patrol(g,12)
+ assert.equal(g.ice,6)
+})
+test('double points expire and never double penalties',()=>{
+ const g={...round(),...security()}
+ g.x=g.pickups[1].x;g.y=g.pickups[1].y
+ patrol(g,.01)
+ const p=g.people[0]
+ Object.assign(p,{x:g.x,y:g.y})
+ assert.equal(hit(g).points,200)
+ assert.equal(g.alarm,3)
+ p.out=0;p.angry=false
+ assert.equal(hit(g).points,-200)
+ patrol(g,7)
+ assert.equal(g.double,0)
+})

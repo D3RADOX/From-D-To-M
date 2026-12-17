@@ -57,3 +57,10 @@ h2{font-size:clamp(20px,4vw,48px);margin:0;color:#ffda55}
  #actions{flex-direction:column-reverse;gap:9px}
  #actions button,#actions #smack{width:calc(var(--pad)*.47)}
 }
+@media(orientation:portrait) and (min-height:650px) and (max-width:700px){
+ body{align-items:center;--pad:clamp(140px,43vw,210px)}
+ header{display:block}
+ #touch{position:static;margin-top:clamp(18px,6svh,55px)}
+ main{padding-bottom:24px}
+ h1{font-size:8vw}
+}

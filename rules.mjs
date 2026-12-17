@@ -36,8 +36,9 @@ export function hit(g){
  nearest.flight=finisher?64:36
  const stack=nearest.angry&&collision(g,nearest)
  if(stack)stack.broken=true
- const points=nearest.angry?reward(nearest)*g.combo+(stack?150:0):-200
+ const points=nearest.angry?reward(nearest)*g.combo*(g.double>0?2:1)+(stack?150:0):-200
  g.score+=points
+ g.alarm=3
  nearest.out=3
  return {nearest,points,stack,finisher}
 }
@@ -106,5 +107,47 @@ export function updateShoppers(people,dt,random=Math.random){
   p.angry=true
   active.push(p)
   pool.splice(pool.indexOf(p),1)
+ }
+}
+
+export function security(){
+ return {
+  alarm:0,ice:0,double:0,caught:0,
+  guards:[{x:52,y:116,left:false},{x:865,y:200,left:true}],
+  pickups:[
+   {x:174,y:155,type:'ice',wait:0},{x:412,y:177,type:'double',wait:0},
+   {x:590,y:130,type:'ice',wait:0},{x:784,y:210,type:'double',wait:0}
+  ]
+ }
+}
+
+export function patrol(g,dt){
+ const distance=p=>Math.hypot(p.x-g.x,p.y-g.y)
+ for(const key of ['alarm','ice','double','caught'])g[key]=Math.max(0,g[key]-dt)
+ for(const p of g.pickups){
+  p.wait=Math.max(0,p.wait-dt)
+  if(!p.wait&&distance(p)<17){
+   g[p.type]=6
+   p.wait=18
+  }
+ }
+ if(g.ice)return
+ for(const guard of g.guards){
+  guard.chasing=g.alarm>0&&distance(guard)<175
+  if(!guard.chasing){
+   if(guard.x<=30||guard.x>=930)guard.left=guard.x>=930
+   move(guard,(guard.left?-1:1)*37*dt,0)
+   continue
+  }
+  guard.left=guard.x>g.x
+  const angle=Math.atan2(g.y-guard.y,g.x-guard.x)
+  move(guard,77*dt*Math.cos(angle),77*dt*Math.sin(angle))
+  if(distance(guard)<18&&!g.dash&&!g.caught){
+   g.score-=100
+   g.combo=g.chain=g.alarm=0
+   g.caught=2
+   for(const officer of g.guards)officer.chasing=false
+   return
+  }
  }
 }

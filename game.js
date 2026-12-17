@@ -1,4 +1,4 @@
-import {displays,clamp,project,move,hit,shoppers,updateShoppers,tier,reward,target} from './rules.mjs'
+import {security,patrol,displays,clamp,project,move,hit,shoppers,updateShoppers,tier,reward,target} from './rules.mjs'
 const $=id=>document.getElementById(id)
 const ctx=document.querySelector('canvas').getContext('2d')
 let g,paused,fx,ctxAudio,muted=false,best=0
@@ -9,7 +9,7 @@ try{
 const keys=new Set()
 function reset(){
  paused=false;fx=[];keys.clear();release()
- g={dash:0,recharge:0,camera:240,x:240,y:190,id:0,score:0,time:90,combo:0,chain:0,swing:0,vx:0,vy:0,
+ g={...security(),dash:0,recharge:0,camera:240,x:240,y:190,id:0,score:0,time:90,combo:0,chain:0,swing:0,vx:0,vy:0,
  stacks:displays(),people:shoppers()}
  $('overlay').hidden=true
  $('hint').textContent='Move to start • Smack shoppers with speech bubbles • Quiet shoppers −200'
@@ -58,7 +58,7 @@ function press(k){
  if(k!=='shift'&&k!=='touch'&&k!==' ')keys.add(k)
  if(!g.started){
   last=Math.max(last,performance.now());g.started=true;tone(330)
-  $('hint').textContent='Chain within 4s • Finishers ×3 & ×5 • Knock into gifts +150'
+  $('hint').textContent='Dash past guards • ICE freezes patrols • 2× doubles hit points'
  }
  if(k==='shift'&&g.recharge<=0){
   const {x,y}=direction()
@@ -112,6 +112,7 @@ function step(dt){
  g.recharge=Math.max(0,g.recharge-dt)
  if(x)g.left=x<0
  g.camera+=(clamp(g.x,120,840)-g.camera)*(1-Math.exp(-dt*9))
+ patrol(g,dt)
  updateShoppers(g.people,dt)
  fx=fx.filter(f=>(f.t-=dt)>0)
  if(!g.time){
@@ -371,6 +372,42 @@ function effects(){
   ctx.restore()
  }
 }
+function patrolArt(p,t){
+ const {x,y,scale}=project(p,g.camera)
+ if(x<-55||x>1015)return
+ ctx.save()
+ ctx.translate(x,y);ctx.scale(scale,scale)
+ const color=g.ice?mint:p.chasing?red:'#4966bd'
+ oval(0,0,38,10,'#17173766',0)
+ const step=g.ice?0:Math.sin(t*.015)*7
+ for(const side of [-1,1])rect(side*(15+step)-10,-39,20,39,ink,6)
+ rect(-31,-83,62,59,'#304886',13,5)
+ rect(-32,-42,64,9,ink)
+ word('GUARD',0,-59,15,cream)
+ rect(-28,-125,56,48,'#d89262',17,5)
+ rect(-30,-112,60,14,ink,6)
+ line(-10,-90,10,-90,ink,4)
+ rect(-33,-142,66,25,color,9,5)
+ rect(-37,-124,74,8,ink,4)
+ word('★',0,-131,21,yellow)
+ if(g.ice||p.chasing)word(g.ice?'❄':'!',0,-166,34,color,6)
+ ctx.restore()
+}
+function pickupArt(p,t){
+ if(p.wait)return
+ const {x,y}=project(p,g.camera)
+ if(x<-35||x>995)return
+ oval(x,y,22,6,'#19132f55',0)
+ const ice=p.type==='ice'
+ const h=y-32+5*Math.sin(t*.005)
+ oval(x,h,25,25,ice?mint:yellow,4)
+ word(ice?'ICE':'2×',x,h,21,ink)
+}
+function statusArt(){
+ const state=g.caught?'CAUGHT −100':g.ice?'ICE '+Math.ceil(g.ice)+'s':g.alarm?'ALERT '+Math.ceil(g.alarm)+'s':''
+ if(state)word(state,121,32,25,g.ice?mint:cream,7)
+ if(g.double)word('2× PTS '+Math.ceil(g.double)+'s',838,32,25,yellow,7)
+}
 function render(t){
  ctx.lineJoin='round';ctx.lineCap='round'
  ctx.save()
@@ -383,12 +420,14 @@ function render(t){
  aisle()
  for(const s of g.stacks)gift(s)
  const focus=target(g)
- const visible=[...g.people,g].filter(p=>Math.abs(project(p,g.camera).x-480)<570)
+ for(const p of g.pickups)pickupArt(p,t)
+ const visible=[...g.people,...g.guards,g].filter(p=>Math.abs(project(p,g.camera).x-480)<570)
  for(const p of visible.sort((a,b)=>a.y-b.y)){
   const pos=project(p,g.camera)
   const player=project(g,g.camera)
   if(p!==g&&pos.y>=player.y&&Math.abs(pos.x-player.x)<62&&pos.y-player.y<150)ctx.globalAlpha=.58
-  person(p,t,focus)
+  if(g.guards.includes(p))patrolArt(p,t)
+  else person(p,t,focus)
   ctx.globalAlpha=1
  }
  const used=[]
@@ -403,8 +442,10 @@ function render(t){
  }
  effects()
  ctx.restore()
+ statusArt()
  if(g.chain>0&&g.combo>1)word('COMBO ×'+g.combo,480,33,32,yellow,7)
  $('dash').classList.toggle('cooling',g.recharge>0)
+ $("dashLabel").textContent=g.recharge>0?'Dash '+(Math.ceil(g.recharge*10)/10)+'s':'Dash'
  $('dash').textContent=g.recharge>0?g.recharge.toFixed(1)+'s':'DASH'
  $('score').value=String(g.score).padStart(g.score<0?0:5,'0')
  const s=Math.ceil(g.time)
