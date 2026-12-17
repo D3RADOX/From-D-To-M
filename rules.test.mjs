@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {move,hit} from './rules.mjs'
 const round=()=>({x:10,y:100,score:0,time:90,people:[{x:42,y:100,angry:true}]})
-test('wall and shelf collision allow sliding',()=>{
+test('wall and lane collision allow sliding',()=>{
  const g=round()
  move(g,-1,0);assert.equal(g.x,10)
- move(g,6,6);assert.deepEqual([g.x,g.y],[16,100])
+ move(g,6,-6);assert.deepEqual([g.x,g.y],[16,100])
 })
 test('reach, single hit and closing time',()=>{
  const g=round()
@@ -37,7 +37,7 @@ test('closest shopper takes the hit and a mistake resets combo',()=>{
 import {shoppers,updateShoppers,reward,target} from './rules.mjs'
 
 test('four seconds per tier, then the complaint passes to a different shopper',()=>{
- const people=shoppers(), p=people[9]
+ const people=shoppers(), p=people[3]
  const advance=n=>{for(let i=0;i<n;i++)updateShoppers(people,0.1,()=>0.5)}
  advance(39)
  assert.equal(reward(p),100)
@@ -52,7 +52,7 @@ test('four seconds per tier, then the complaint passes to a different shopper',(
 test('late complaint multiplies, then the shopper returns calm',()=>{
  const g=round()
  g.people=shoppers()
- const p=g.people[9]
+ const p=g.people[3]
  Object.assign(g,{x:p.x,y:p.y,combo:2,chain:2})
  p.age=9
  assert.equal(target(g),p)
@@ -64,7 +64,7 @@ test('late complaint multiplies, then the shopper returns calm',()=>{
 test('each shopper crosses the shop on player-accessible tiles',()=>{
  const people=shoppers()
  const shadows=people.map(({x,y})=>({x,y}))
- const crossed=new Set()
+ const crossed=new Set(), start=people.map(p=>p.y)
  for(let i=0;i<900;i++){
   updateShoppers(people,.1,()=>.4)
   people.forEach((p,j)=>{
@@ -74,8 +74,26 @@ test('each shopper crosses the shop on player-accessible tiles',()=>{
    move(s,dx,dy)
    assert.equal(s.x,p.x)
    assert.equal(s.y,p.y)
-   if(p.y===(j<6?220:76))crossed.add(j)
+   if((p.y-160)*(start[j]-160)<0)crossed.add(j)
   })
  }
  assert.equal(crossed.size,12)
+})
+
+import {project} from './rules.mjs'
+
+test('lane separation limits strikes even at the same horizontal position',()=>{
+ const g=round()
+ Object.assign(g.people[0],{x:10,y:123})
+ assert.equal(target(g),undefined)
+ g.people[0].y=122
+ assert.equal(target(g),g.people[0])
+})
+test('perspective grows toward the camera and the player fits at both ends',()=>{
+ for(const [x,camera] of [[10,120],[950,840]]){
+  const near=project({x,y:220},camera)
+  const far=project({x,y:100},camera)
+  assert.ok(near.scale>far.scale&&near.y>far.y)
+  assert.ok(near.x>=60&&near.x<=900)
+ }
 })

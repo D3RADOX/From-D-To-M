@@ -5,8 +5,8 @@ A single-player, pass-the-device arcade game. From this directory run
 The game uses Canvas and Web Audio with no build or external assets.
 
 Move with WASD, arrows or the on-screen buttons. Movement or a swing starts
-the 90-second round. Walk around the shelves and press Space or Smack
-to hit the nearest shopper within 32 game pixels. Speech bubbles mark targets. The outline shows who will take the hit.
+the 90-second round. Run along the storefronts and line up in depth and press Space or Smack
+to hit the nearest shopper within 32 world units (depth counts 1.4×). Speech bubbles mark targets. The outline shows who will take the hit.
 Shoppers choose less crowded aisles and move faster as they get angrier.
 Orange, red and purple complaints pay 100, 200 and 400 points respectively.
 The gold strip counts down each four-second stage. After purple expires
@@ -25,7 +25,7 @@ again and reload. Confirm the score resets and the best remains.
 ## Development plan
 
 1. Baseline — validate a timed round, target recognition, shelf navigation,
-   sound, combos, restart and local best in the overhead 2D shop.
+   sound, combos, restart and local best in the side-scrolling comic shop.
 2. Phase 2 adds roaming, escalating complaints and target outlines. Playtest with several people taking turns. Record accidental hits and
    whether first-time players can identify the nearest target. Tune reach if mistakes cluster around close shoppers.
 3. Try power-ups, security patrols and breakable displays.
@@ -42,4 +42,13 @@ move diagonally. Tap Smack with your right thumb while running. The glove
 connects after a short wind-up, targeting the closest shopper at contact.
 Run `python3 tablet.py` with the same server and dependencies as smoke.py
 to exercise simultaneous touches across six viewports. Run `python3 bundle.py`
-to generate the standalone Christmas-Rush-Arcade.html in the current directory.
+to generate the standalone Christmas-Rush-Comic.html in the current directory.
+
+## Comic edition
+
+The camera follows along a continuous shopping promenade. Up moves toward
+the shelves and down toward the foreground. Yellow arrows point to complaints
+outside the camera view. A gold ring marks the shopper in reach and a red
+ring warns of a penalty. The player wears a Santa hat and has a mint ring.
+The renderer projects 2D world coordinates onto a perspective floor with
+depth sorting and a separate scrolling background. No WebGL is required.

@@ -11,7 +11,7 @@ nav b:first-child{flex:1;text-align:left}output{color:white;letter-spacing:1px}
 strong{position:absolute;left:50%;transform:translateX(-50%);font-size:1.5em;color:#80f6d2}
 button,kbd{background:#303e65;color:white;border:2px solid #576891;border-radius:6px;padding:.3em .55em;font:inherit;cursor:pointer;box-shadow:0 3px #080e24;touch-action:none}
 button:hover{background:#475780}
-.scene{position:relative}canvas{width:100%;display:block;image-rendering:pixelated}
+.scene{position:relative}canvas{width:100%;display:block;image-rendering:auto}
 footer,#touch{justify-content:center;margin-top:15px;gap:3vw;color:#cad6ef}
 #hint{font-size:clamp(12px,1.5vw,16px)}
 #overlay{position:absolute;inset:0;background:#0c122bdc;align-content:center}
